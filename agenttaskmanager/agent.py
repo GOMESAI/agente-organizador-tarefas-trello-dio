@@ -1,4 +1,5 @@
-from datetime import datetime 
+from datetime import datetime
+import unicodedata 
 from google.adk.agents.llm_agent import Agent
 import os
 from dotenv import load_dotenv
@@ -27,37 +28,13 @@ def adicionar_tarefa(nome: str, descricao: str, data_entrega: str) -> str:
         if lista.name.lower() in ["a fazer", "to do", "todo"]:
             lista.add_card(name=nome, desc=descricao, due=data_entrega)
             return f"Tarefa '{nome}' adicionada com sucesso!"
-
     return "A lista 'A fazer' não foi encontrada."
-
-def listar_tarefas(status: str = "todas") -> str:
-    """Lista tarefas do quadro DIO filtrando por todas, a fazer, em andamento ou concluído."""
-    quadro = conectar_quadro_dio()
-    if not quadro:
-        return "Quadro DIO não encontrado."
-
-    resultado = []
-    status_limpo = status.lower().strip().replace("í", "i")
-
-    # Percorre listas e cards
-    for lista in quadro.list_lists():
-        if status_limpo == "todas" or lista.name.lower().replace("í", "i") == status_limpo:
-            for card in lista.list_cards():
-                resultado.append(f"[{lista.name}] {card.name} - {card.desc}")
-
-    if not resultado:
-        return "Nenhuma tarefa encontrada."
-
-    return "\n".join(resultado)
-import unicodedata
-
 
 def _normalizar_texto(texto: str) -> str:
     """Remove acentos, aplica minúsculas e remove espaços extras."""
     sem_acentos = unicodedata.normalize("NFKD", texto)
     apenas_ascii = "".join(ch for ch in sem_acentos if not unicodedata.combining(ch))
     return apenas_ascii.lower().strip()
-
 
 def listar_tarefas(status: str = "todas") -> str:
     """Lista tarefas do quadro DIO filtrando por todas, a fazer, em andamento ou concluído."""
@@ -108,19 +85,7 @@ def mudar_status_tarefa(nome_tarefa: str, novo_status: str) -> str:
                 return f"Tarefa '{card.name}' movida para '{lista_destino.name}'."
 
     return f"Tarefa '{nome_tarefa}' não encontrada no quadro DIO."
-   
-    if not lista_destino:
-        return "lista de destino nao encontrada"
-
-    # 3. procura o card pelo nome e move para  .id da lista de destino
-    for lista in listas:
-        for card in lista.list_cards():
-            if card.name.lower() == nome_tarefa.lower().strip():
-                card.change_list(lista_destino.id)
-                return f"tarefa '[{card.name}]' movida para '{ lista_destino.nome}' com sucesso!"
-
-
-    return f"tarefa '{nome_tarefa}' nao encontrada."        
+     
 
 root_agent = Agent(
     model='gemini-3.8-flash',
