@@ -32,46 +32,84 @@ def adicionar_tarefa(nome: str, descricao: str, data_entrega: str) -> str:
 
 def listar_tarefas(status: str = "todas") -> str:
     """Lista tarefas do quadro DIO filtrando por todas, a fazer, em andamento ou concluído."""
-    # Conecta no quadro primeiro, e só depois checa se não achou
-    quadro =conectar_quadro_dio()
+    quadro = conectar_quadro_dio()
     if not quadro:
         return "Quadro DIO não encontrado."
-         
-    # Cria a lista vazia e limpa o texto do status
+
     resultado = []
     status_limpo = status.lower().strip().replace("í", "i")
-          
-    #Percorre listas e cards
+
+    # Percorre listas e cards
     for lista in quadro.list_lists():
-        if status_limpo =="todas" or lista.name.lower().replace("í", "i") == status_limpo:
+        if status_limpo == "todas" or lista.name.lower().replace("í", "i") == status_limpo:
             for card in lista.list_cards():
                 resultado.append(f"[{lista.name}] {card.name} - {card.desc}")
-         #se a lista resultado continuar vazia, avisa; senão devolve tudo em texto
-        
 
     if not resultado:
-    
-        return        "Nenhuma tarefa encontrada."
+        return "Nenhuma tarefa encontrada."
+
+    return "\n".join(resultado)
+import unicodedata
+
+
+def _normalizar_texto(texto: str) -> str:
+    """Remove acentos, aplica minúsculas e remove espaços extras."""
+    sem_acentos = unicodedata.normalize("NFKD", texto)
+    apenas_ascii = "".join(ch for ch in sem_acentos if not unicodedata.combining(ch))
+    return apenas_ascii.lower().strip()
+
+
+def listar_tarefas(status: str = "todas") -> str:
+    """Lista tarefas do quadro DIO filtrando por todas, a fazer, em andamento ou concluído."""
+    quadro = conectar_quadro_dio()
+    if not quadro:
+        return "Quadro DIO não encontrado."
+
+    resultado = []
+    status_limpo = _normalizar_texto(status)
+
+    # Percorre listas e cards do quadro
+    for lista in quadro.list_lists():
+        nome_lista_limpo = _normalizar_texto(lista.name)
+        if status_limpo == "todas" or nome_lista_limpo == status_limpo:
+            for card in lista.list_cards():
+                desc = card.desc or ""
+                resultado.append(f"[{lista.name}] {card.name} - {desc}".rstrip(" -"))
+
+    if not resultado:
+        return "Nenhuma tarefa encontrada."
+
     return "\n".join(resultado)
 
-def mudar_status_tarefa(nome_tarefa: str, novo_status: str) -> str:
-    ("""explique que move a tarefa nome_tarefa no quadro DIO para o novo_status (A fazer, Em andamento ou Concluído""")
-     # 1. qual função sua la de cima conecta no quadro DIO?
-    quadro = conectar_quadro_dio 
-    if not quadro: " Quadro DIO não encontrado." 
-    #return "Quadro DIO não encontrado."
 
-     # 2. Encontra a lista de destino e para o laço assim que encontrar 
-     # listas = quadro.list_list()
-     # lista_destino = None
-     # status_limpo = novo_status.lower().strip().replace("í", "i")
-     # for lista in listas:
-        #  if lista name.lower().replace("í", "i") == status_limpo:
-            # lista_destino = lista
-            # break
-            
-    
-    if not lista destino:
+def mudar_status_tarefa(nome_tarefa: str, novo_status: str) -> str:
+    """Move a tarefa nome_tarefa no quadro DIO para o novo_status (A fazer, Em andamento ou Concluído)."""
+    quadro = conectar_quadro_dio()
+    if not quadro:
+        return "Quadro DIO não encontrado."
+
+    nome_alvo = _normalizar_texto(nome_tarefa)
+    status_alvo = _normalizar_texto(novo_status)
+
+    listas = quadro.list_lists()
+    lista_destino = next(
+        (lista for lista in listas if _normalizar_texto(lista.name) == status_alvo),
+        None,
+    )
+    if not lista_destino:
+        return f"Status/lista '{novo_status}' não encontrado no quadro DIO."
+
+    for lista in listas:
+        for card in lista.list_cards():
+            if _normalizar_texto(card.name) == nome_alvo:
+                if lista.id == lista_destino.id:
+                    return f"A tarefa '{card.name}' já está em '{lista_destino.name}'."
+                card.change_list(lista_destino.id)
+                return f"Tarefa '{card.name}' movida para '{lista_destino.name}'."
+
+    return f"Tarefa '{nome_tarefa}' não encontrada no quadro DIO."
+   
+    if not lista_destino:
         return "lista de destino nao encontrada"
 
     # 3. procura o card pelo nome e move para  .id da lista de destino
