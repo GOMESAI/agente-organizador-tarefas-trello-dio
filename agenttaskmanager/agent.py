@@ -88,7 +88,7 @@ def mudar_status_tarefa(nome_tarefa: str, novo_status: str) -> str:
      
 
 root_agent = Agent(
-    model='gemini-3.8-flash',
+    model='gemini-flash-latest',
     name='root_agent',
     description='Assistente amigável que organiza tarefas do dia no quadro DIO do Trello.',
     instruction="""
